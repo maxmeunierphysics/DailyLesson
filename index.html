@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Daily Lesson">
+<meta name="theme-color" content="#1d2a57">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<title>Daily Lesson</title>
+<style>
+/* VOICE: friendly and serious at once, a good teacher's notebook
+   IDEA: a school exercise book on graph paper, one page a day
+   PICTURE: the lesson page itself, with real typeset maths; a progress ring for the day
+   COLOUR+TYPE: graph-paper ground, ink-blue text, a red margin line, one colour per subject; serif for lessons, system UI for the app
+   LAYOUT: one centred column; today's goal on top, then next lessons, then subjects */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#101320);--grid:light-dark(rgba(29,42,87,.06),rgba(160,180,255,.05));--paper:light-dark(#ffffff,#181c2c);--ink:light-dark(#1d2a57,#e3e8fa);--mut:light-dark(#6a7290,#97a0c0);--line:light-dark(#e0e4f0,#2a3046);--margin:#e0525a;--ok:#16a06f;--bad:#e0525a;--gold:#f0a830}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif;background:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:22px 22px;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{max-width:720px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.bar{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:10px}
+.bar h1{flex:1;margin:0;font-size:28px;line-height:1.1;letter-spacing:-.01em}
+.bar .bsub{display:block;font-size:13px;font-weight:500;color:var(--mut);letter-spacing:0;margin-top:2px}
+.ib{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:12px;cursor:pointer;color:inherit;flex:none}
+.chipx{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:15px;padding:6px 10px;border-radius:14px;background:var(--paper);border:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.page{background:var(--paper);border-radius:16px;border:1px solid var(--line);box-shadow:0 10px 30px -22px rgba(29,42,87,.6);padding:18px;margin-bottom:14px;position:relative}
+.goal{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+.ring{width:96px;height:96px}
+.goal h2{margin:0 0 4px;font-size:20px;line-height:1.2}
+.goal p{margin:0;color:var(--mut);font-size:14px}
+.lvl{height:8px;border-radius:4px;background:var(--line);margin-top:10px;overflow:hidden}.lvl i{display:block;height:100%;background:var(--gold);border-radius:4px}
+.next{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit}
+.gl{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;color:#fff;font:700 22px/1 Georgia,serif}
+.next b{display:block;font-size:17px;line-height:1.25}.next span{font-size:13px;color:var(--mut)}
+.pb{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.pb i{display:block;height:100%;border-radius:3px}
+.go{min-height:44px;padding:0 18px;border-radius:22px;border:0;color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn{min-height:48px;padding:0 22px;border-radius:24px;border:0;background:var(--ink);color:var(--paper);font-weight:700;font-size:16px;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border:1.5px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.row .btn{flex:1}
+h3.sec{font-size:15px;color:var(--mut);margin:22px 4px 10px;font-weight:650}
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sub{display:flex;gap:10px;align-items:center;padding:12px;border-radius:14px;background:var(--paper);border:1px solid var(--line);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.sub .gl{width:40px;height:40px;font-size:17px;border-radius:11px}
+.sub b{display:block;font-size:15px}.sub span{font-size:12px;color:var(--mut)}
+.sub.off{opacity:.55}
+</style>
+<div id="app"></div>
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,24,40,.94);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9;max-width:90vw;text-align:center"></div>
+
+<style>
+/* lesson page */
+.lesson{padding:20px 20px 20px 34px}
+.lesson::before{content:"";position:absolute;left:20px;top:0;bottom:0;width:2px;background:var(--margin);opacity:.55}
+.kick{font-size:13px;font-weight:700;letter-spacing:.02em}
+.lesson h2{font:700 26px/1.15 "Iowan Old Style",Charter,Georgia,serif;margin:4px 0 12px;text-wrap:balance}
+.rich{font:18px/1.6 "Iowan Old Style",Charter,Georgia,serif}
+.rich p{margin:0 0 .8em}.rich ul,.rich ol{margin:0 0 .8em;padding-left:1.3em}.rich li{margin:.2em 0}
+.rich blockquote{margin:0 0 .8em;padding:.4em .9em;border-left:3px solid var(--line);font-style:italic}
+.rich .katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.rich .katex{font-size:1.05em}
+@media(max-width:420px){.rich .katex-display>.katex{font-size:.95em}}
+.steps{display:flex;gap:6px;margin:0 0 12px}.steps i{flex:1;height:5px;border-radius:3px;background:var(--line)}.steps i.on{background:var(--ink)}.steps i.ok{background:var(--ok)}.steps i.bad{background:var(--bad)}
+.q{font:600 19px/1.45 "Iowan Old Style",Charter,Georgia,serif;margin:0 0 14px}
+.ch{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:center;text-align:left;width:100%;min-height:54px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--paper);cursor:pointer;font:17px/1.4 "Iowan Old Style",Charter,Georgia,serif;color:inherit;transition:border-color .15s,background .15s}
+.opt .lt{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font:700 13px/1 -apple-system,system-ui,sans-serif}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--paper))}.opt.ok .lt{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--paper))}.opt.bad .lt{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt:disabled{cursor:default}
+.why{margin-top:14px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,var(--paper));font-size:16px}
+.why b{display:block;margin-bottom:2px;font-family:-apple-system,system-ui,sans-serif}
+.done{text-align:center;padding:26px 18px}
+.big{font:800 54px/1 -apple-system,system-ui,sans-serif;margin:6px 0;font-variant-numeric:tabular-nums}
+.stars{display:flex;justify-content:center;gap:8px;margin:8px 0}
+.stars svg{animation:pop .5s backwards}.stars svg:nth-child(2){animation-delay:.12s}.stars svg:nth-child(3){animation-delay:.24s}
+@keyframes pop{0%{transform:scale(0) rotate(-40deg)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.src{font-size:13px;color:var(--mut);margin:0 0 6px}
+/* subject roadmap */
+.mod{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.mod:last-child{border-bottom:0}
+.dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;border:2px solid var(--line);color:var(--mut)}
+.mod.av .dot{color:#fff;border-color:transparent}
+.mod b{display:block}.mod small{color:var(--mut)}
+.ls{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.ls button{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:8px 6px;border:0;border-radius:10px;background:none;cursor:pointer;font:inherit;color:inherit;min-height:44px}
+.ls button:active{background:var(--line)}
+.ls .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center}
+.ls .ck.y{background:var(--ok);border-color:var(--ok);color:#fff}
+.ls small{color:var(--mut);font-variant-numeric:tabular-nums}
+.soon{font-size:13px;color:var(--mut);margin-top:4px}
+textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:10px;font:13px/1.4 ui-monospace,Menlo,monospace}
+.set{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.seg{display:inline-flex;gap:3px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:none;border-radius:9px;min-height:36px;padding:0 14px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper);font-weight:700}
+.small{font-size:13px;color:var(--mut)}
+</style>
+
+<script src="katex/katex.min.js"></script>
+<script src="curriculum.js"></script>
+<script src="content-maths-1.js"></script>
+<script src="content-physics-1.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
