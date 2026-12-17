@@ -2,8 +2,18 @@
    A module becomes available as soon as a content file calls LEARN.addPack with its subject and module number. */
 'use strict';
 window.LEARN = {
-  packs: [],
+  packs: [], figs: {}, atlas: [],
   addPack(p) { this.packs.push(p); },
+  addFigs(f) { Object.assign(this.figs, f); },
+  addAtlas(list) { this.atlas.push(...list); },
+  /* Atlas: categories and body systems (medicine) */
+  atlasCats: [['bone', 'Bones'], ['muscle', 'Muscles'], ['organ', 'Organs'], ['mechanism', 'Mechanisms'], ['disease', 'Diseases']],
+  systems: {
+    body: ['Whole body', '#6a7290'], cell: ['Cell', '#5b8c5a'], skeletal: ['Skeletal', '#a8865a'], muscular: ['Muscular', '#c94f4f'],
+    cardiovascular: ['Cardiovascular', '#d6334f'], respiratory: ['Respiratory', '#3a8fd6'], digestive: ['Digestive', '#d98a1e'],
+    urinary: ['Urinary', '#b89b16'], nervous: ['Nervous', '#7a55c0'], endocrine: ['Endocrine', '#1f9a8a'],
+    immune: ['Immune', '#4f6dd6'], integumentary: ['Skin', '#9c6b8f']
+  },
   subjects: [
     { id: 'maths', name: 'Mathematics', color: '#2f5bd3', glyph: '∑', roadmap: [
       [1, 'Foundations', 'Lycée → L1'], [2, 'Linear algebra', 'L1–L2'], [3, 'Analysis: series and functions', 'L2'],
@@ -15,6 +25,11 @@ window.LEARN = {
       [4, 'Analytical mechanics', 'L2–L3'], [5, 'Optics: geometric, wave, Fourier', 'L2–L3'], [6, 'Quantum mechanics I', 'L3'],
       [7, 'Special relativity', 'L3'], [8, 'Statistical physics', 'L3–M1'], [9, 'Quantum mechanics II', 'M1'],
       [10, 'Condensed matter', 'M1'], [11, 'Quantum optics', 'M2'], [12, 'Introduction to quantum field theory', 'M2'], [13, 'General relativity', 'M2'] ] },
+    { id: 'medicine', name: 'Medicine', color: '#c8364e', glyph: '✚', note: 'For learning only, not medical advice.', roadmap: [
+      [1, 'The human body: foundations', 'Year 1'], [2, 'Cell biology, genetics and histology', 'Year 1'], [3, 'Musculoskeletal anatomy', 'Year 1–2'],
+      [4, 'Cardiovascular physiology', 'Year 2'], [5, 'Respiratory physiology', 'Year 2'], [6, 'Renal physiology and acid–base', 'Year 2'],
+      [7, 'Digestion and metabolism', 'Year 2'], [8, 'Neuroscience', 'Year 2–3'], [9, 'Endocrinology', 'Year 3'], [10, 'Immunology', 'Year 3'],
+      [11, 'Pharmacology', 'Year 3–4'], [12, 'Pathology', 'Year 4'], [13, 'Clinical reasoning', 'Year 5–6'] ] },
     { id: 'chemistry', name: 'Chemistry', color: '#1f9a6f', glyph: 'Ch', roadmap: [] },
     { id: 'biology', name: 'Biology', color: '#6a9a1f', glyph: 'Bi', roadmap: [] },
     { id: 'cs', name: 'Computer science', color: '#5b5f6b', glyph: '{ }', roadmap: [] },

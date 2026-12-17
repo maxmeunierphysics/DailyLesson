@@ -8,6 +8,11 @@ Works offline on iPhone (add to Home Screen from Safari).
 - `content-<subject>-<n>.js` — one module: lessons (`body`) and questions (`q`, choices `c`, correct index `a`, explanation `why`).
   Text supports paragraphs, `- ` lists, `1. ` lists, `**bold**`, `*italic*`, `$inline maths$` and `$$display maths$$` (LaTeX).
 
+Diagrams: `LEARN.addFigs({name: {svg, cap}})`, then `[[fig:name]]` on its own line in a lesson.
+Medical atlas: `LEARN.addAtlas([...])` with category (bone, muscle, organ, mechanism, disease), body system, name, description and related lesson.
+
+The app has three tabs: **Today** (daily goal, next lessons, reviews), **Library** (every lesson, searchable, recently opened first) and **Atlas** (medicine cards by category or body system, with a flashcard mode).
+
 ### Adding a module
 1. Add the new `content-…js` file.
 2. Add `<script src="content-….js"></script>` in `index.html`, before `app.js`.
