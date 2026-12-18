@@ -2,7 +2,10 @@
 'use strict';
 (() => {
 const BONE = '#d9c49a', BONE2 = '#b89863', MUS = '#c94f4f', MUS2 = '#e58b84', BLUE = '#3f6fd8', RED = '#d6334f', SKIN = 'currentColor';
-const lab = (x, y, t, a = 'start', c = 'currentColor') => `<text x="${x}" y="${y}" font-size="11" text-anchor="${a}" fill="${c}">${t}</text>`;
+let T = s => s;
+const lab = (x, y, t, a = 'start', c = 'currentColor') => `<text x="${x}" y="${y}" font-size="11" text-anchor="${a}" fill="${c}">${T(t)}</text>`;
+/* two-line label, translated as a whole (word order differs between languages) */
+const lab2 = (x, y, t, a = 'start', c = 'currentColor') => T(t).split('\n').map((l, i) => `<text x="${x}" y="${y + i * 12}" font-size="11" text-anchor="${a}" fill="${c}">${l}</text>`).join('');
 const lead = (x1, y1, x2, y2) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="currentColor" stroke-opacity=".5" stroke-width=".8"/>`;
 const arrowDef = (id, c) => `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`;
 /* simple human silhouette (front), centred on cx */
@@ -12,8 +15,8 @@ const body = (cx, top, s = 1, fill = 'currentColor', op = .08) => `<g transform=
 <path d="M-34 46L-48 120L-40 122L-26 62Z"/><path d="M34 46L48 120L40 122L26 62Z"/>
 <path d="M-30 120L-28 230L-10 230L-4 126Z"/><path d="M30 120L28 230L10 230L4 126Z"/></g>`;
 
-LEARN.addFigs({
-'planes': { cap: 'Anatomical position (facing forward, palms forward) and the three reference planes.', svg: `
+const build = () => ({
+'planes': { cap: T('Anatomical position (facing forward, palms forward) and the three reference planes.'), svg: `
 <svg viewBox="0 0 360 280" role="img" aria-label="Body planes">
 ${body(80, 10)}${body(245, 10)}
 <path d="M80 4V250" stroke="${RED}" stroke-width="2" stroke-dasharray="6 4"/>
@@ -23,7 +26,7 @@ ${lab(86, 250, 'sagittal: left | right', 'start', RED)}${lab(142, 96, 'transvers
 ${lab(252, 250, 'frontal (coronal):', 'start', '#1f9a8a')}${lab(252, 236, 'front | back', 'start', '#1f9a8a')}
 ${lab(80, 268, 'front view', 'middle')}${lab(245, 268, 'side view', 'middle')}</svg>` },
 
-'cell': { cap: 'A typical animal cell and its main organelles (schematic, not to scale).', svg: `
+'cell': { cap: T('A typical animal cell and its main organelles (schematic, not to scale).'), svg: `
 <svg viewBox="0 0 330 230" role="img" aria-label="Animal cell">
 <ellipse cx="165" cy="115" rx="148" ry="96" fill="#5b8c5a" fill-opacity=".12" stroke="#5b8c5a" stroke-width="3"/>
 <circle cx="150" cy="110" r="36" fill="#7a55c0" fill-opacity=".25" stroke="#7a55c0" stroke-width="2"/>
@@ -39,7 +42,7 @@ ${lab(257, 124, 'mitochondrion', 'middle')}${lab(236, 186, 'Golgi apparatus', 'm
 ${lab(89, 190, 'mitochondrion', 'middle')}${lab(24, 28, 'plasma membrane', 'start', '#5b8c5a')}${lead(60, 30, 66, 44)}
 ${lab(300, 210, 'dots: ribosomes', 'end', '#3f6fd8')}</svg>` },
 
-'skeleton': { cap: 'The adult skeleton (simplified front view). Axial skeleton: skull, vertebral column, ribs, sternum. Appendicular: limbs and their girdles.', svg: `
+'skeleton': { cap: T('The adult skeleton (simplified front view). Axial skeleton: skull, vertebral column, ribs, sternum. Appendicular: limbs and their girdles.'), svg: `
 <svg viewBox="0 0 330 420" role="img" aria-label="Human skeleton, front view">
 <g stroke="${BONE2}" stroke-linecap="round" fill="none">
 <path d="M165 72V236" stroke-width="7" stroke-dasharray="5 2"/>
@@ -65,7 +68,7 @@ ${lab(18, 206, 'vertebral column')}${lead(110, 204, 160, 206)}${lab(18, 250, 'pe
 ${lab(18, 300, 'femur')}${lead(50, 298, 142, 300)}${lab(18, 352, 'patella')}${lead(58, 350, 132, 350)}
 ${lab(18, 390, 'tibia & fibula')}${lead(96, 388, 138, 384)}</svg>` },
 
-'longbone': { cap: 'Section of a long bone (here a femur). Length growth happens at the growth plates until they close after puberty.', svg: `
+'longbone': { cap: T('Section of a long bone (here a femur). Length growth happens at the growth plates until they close after puberty.'), svg: `
 <svg viewBox="0 0 372 320" role="img" aria-label="Long bone section">
 <path d="M120 24Q165 0 210 24Q226 60 196 88V232Q226 260 210 296Q165 320 120 296Q104 260 134 232V88Q104 60 120 24Z" fill="${BONE}" stroke="${BONE2}" stroke-width="3"/>
 <path d="M122 22Q165 0 208 22" fill="none" stroke="#7fb6e0" stroke-width="7"/><path d="M122 298Q165 320 208 298" fill="none" stroke="#7fb6e0" stroke-width="7"/>
@@ -73,13 +76,13 @@ ${lab(18, 390, 'tibia & fibula')}${lead(96, 388, 138, 384)}</svg>` },
 <g fill="${BONE2}" fill-opacity=".55">${[...Array(28)].map((_, i) => `<circle cx="${128 + (i % 7) * 12}" cy="${34 + Math.floor(i / 7) * 12}" r="3"/>`).join('')}${[...Array(28)].map((_, i) => `<circle cx="${128 + (i % 7) * 12}" cy="${246 + Math.floor(i / 7) * 12}" r="3"/>`).join('')}</g>
 <path d="M128 84H202M128 238H202" stroke="#7a55c0" stroke-width="2" stroke-dasharray="5 3"/>
 ${lab(222, 20, 'articular cartilage')}${lead(220, 18, 200, 20)}
-${lab(222, 54, 'epiphysis: spongy bone,')}${lab(222, 66, 'red marrow')}${lead(220, 58, 196, 50)}
+${lab2(222, 54, 'epiphysis: spongy bone,\nred marrow')}${lead(220, 58, 196, 50)}
 ${lab(222, 88, 'growth plate')}${lead(220, 86, 202, 84)}
 ${lab(222, 130, 'diaphysis: compact bone')}${lead(220, 128, 194, 130)}
-${lab(222, 166, 'medullary cavity:')}${lab(222, 178, 'yellow marrow (fat)')}${lead(220, 170, 182, 170)}
+${lab2(222, 166, 'medullary cavity:\nyellow marrow (fat)')}${lead(220, 170, 182, 170)}
 ${lab(108, 160, 'periosteum', 'end')}${lead(110, 158, 134, 160)}</svg>` },
 
-'sarcomere': { cap: 'A sarcomere, the contractile unit of striated muscle. Contraction slides thin (actin) filaments past thick (myosin) ones: the I band and H zone shrink, the A band keeps its length.', svg: `
+'sarcomere': { cap: T('A sarcomere, the contractile unit of striated muscle. Contraction slides thin (actin) filaments past thick (myosin) ones: the I band and H zone shrink, the A band keeps its length.'), svg: `
 <svg viewBox="0 0 340 230" role="img" aria-label="Sarcomere relaxed and contracted">
 <g stroke-linecap="round">
 <path d="M20 18V84M320 18V84" stroke="currentColor" stroke-width="5"/>
@@ -95,7 +98,7 @@ ${lab(20, 12, 'Z line', 'middle')}${lab(170, 98, 'M line', 'middle')}
 ${lab(330, 54, 'relaxed', 'end')}${lab(330, 172, 'contracted', 'end')}
 ${lab(60, 224, 'blue: actin (thin)', 'start', BLUE)}${lab(200, 224, 'red: myosin (thick)', 'start', MUS)}</svg>` },
 
-'muscles': { cap: 'Some major skeletal muscles (front view, simplified). Muscles only pull, so they work in antagonist pairs.', svg: `
+'muscles': { cap: T('Some major skeletal muscles (front view, simplified). Muscles only pull, so they work in antagonist pairs.'), svg: `
 <svg viewBox="0 0 362 400" role="img" aria-label="Major skeletal muscles, front view">
 ${body(165, 10, 1.45)}
 <g fill="${MUS}" fill-opacity=".75" stroke="${MUS}">
@@ -112,7 +115,7 @@ ${lab(22, 112, 'biceps brachii')}${lead(90, 110, 104, 112)}${lab(250, 96, 'pecto
 ${lab(250, 150, 'rectus abdominis')}${lead(248, 148, 178, 150)}${lab(250, 236, 'quadriceps femoris')}${lead(248, 234, 208, 234)}
 ${lab(250, 316, 'tibialis anterior')}${lead(248, 314, 205, 316)}</svg>` },
 
-'heart': { cap: 'The heart in four chambers (as if facing the patient: their right side is on your left). Blue: deoxygenated blood; red: oxygenated. Black bars: the four valves (tricuspid and mitral between atria and ventricles; pulmonary and aortic at the exits).', svg: `
+'heart': { cap: T('The heart in four chambers (as if facing the patient: their right side is on your left). Blue: deoxygenated blood; red: oxygenated. Black bars: the four valves (tricuspid and mitral between atria and ventricles; pulmonary and aortic at the exits).'), svg: `
 <svg viewBox="0 0 360 290" role="img" aria-label="Four chambers of the heart">
 <defs>${arrowDef('hb', BLUE)}${arrowDef('hr', RED)}</defs>
 <rect x="85" y="80" width="84" height="66" rx="18" fill="${BLUE}" fill-opacity=".22" stroke="${BLUE}" stroke-width="3"/>
@@ -125,15 +128,15 @@ ${lab(250, 316, 'tibialis anterior')}${lead(248, 314, 205, 316)}</svg>` },
 <path d="M233 40V74" stroke="${RED}" stroke-width="6" marker-end="url(#hr)"/>
 <path d="M277 180H308V30" stroke="${RED}" stroke-width="6" fill="none" marker-end="url(#hr)"/>
 <path d="M72 186h13M277 180h13" stroke="currentColor" stroke-width="4"/>
-${lab(127, 112, 'right atrium', 'middle')}${lab(233, 112, 'left atrium', 'middle')}
-${lab(127, 198, 'right', 'middle')}${lab(127, 210, 'ventricle', 'middle')}${lab(235, 206, 'left', 'middle')}${lab(235, 218, 'ventricle', 'middle')}
+${lab2(127, 112, 'right atrium', 'middle')}${lab2(233, 112, 'left atrium', 'middle')}
+${lab2(127, 198, 'right\nventricle', 'middle')}${lab2(235, 206, 'left\nventricle', 'middle')}
 ${lab(127, 170, 'tricuspid', 'middle')}${lab(233, 170, 'mitral', 'middle')}
-${lab(127, 20, 'venae cavae', 'middle')}${lab(127, 32, '(from body)', 'middle')}${lab(233, 20, 'pulmonary veins', 'middle')}${lab(233, 32, '(from lungs)', 'middle')}
-<text x="38" y="190" font-size="11" fill="currentColor" transform="rotate(-90 38 190)">pulmonary artery → lungs</text>
-<text x="326" y="64" font-size="11" fill="currentColor" transform="rotate(90 326 64)">aorta → body</text>
+${lab2(127, 20, 'venae cavae\n(from body)', 'middle')}${lab2(233, 20, 'pulmonary veins\n(from lungs)', 'middle')}
+<text x="38" y="190" font-size="11" fill="currentColor" transform="rotate(-90 38 190)">${T('pulmonary artery → lungs')}</text>
+<text x="326" y="64" font-size="11" fill="currentColor" transform="rotate(90 326 64)">${T('aorta → body')}</text>
 ${lab(180, 284, 'thick wall of the left ventricle', 'middle')}</svg>` },
 
-'circulation': { cap: 'Double circulation: the right heart pumps blood through the lungs, the left heart pumps it through the body.', svg: `
+'circulation': { cap: T('Double circulation: the right heart pumps blood through the lungs, the left heart pumps it through the body.'), svg: `
 <svg viewBox="0 0 330 270" role="img" aria-label="Pulmonary and systemic circulation">
 <defs>${arrowDef('cb', BLUE)}${arrowDef('cr', RED)}</defs>
 <rect x="115" y="10" width="100" height="42" rx="10" fill="#3a8fd6" fill-opacity=".15" stroke="#3a8fd6" stroke-width="2"/>
@@ -149,16 +152,16 @@ ${lab(180, 284, 'thick wall of the left ventricle', 'middle')}</svg>` },
 <path d="M226 153H292V239H219" stroke="${RED}" marker-end="url(#cr)"/></g>
 ${lab(165, 35, 'lungs: blood takes up O₂', 'middle')}${lab(165, 243, 'body: tissues use O₂', 'middle')}
 ${lab(132, 119, 'RA', 'middle')}${lab(132, 157, 'RV', 'middle')}${lab(198, 119, 'LA', 'middle')}${lab(198, 157, 'LV', 'middle')}
-${lab(74, 70, 'pulmonary')}${lab(74, 82, 'artery')}${lab(258, 70, 'pulmonary', 'end')}${lab(258, 82, 'veins', 'end')}
-${lab(44, 200, 'venae')}${lab(44, 212, 'cavae')}${lab(288, 200, 'aorta', 'end')}</svg>` },
+${lab2(74, 70, 'pulmonary\nartery')}${lab2(258, 70, 'pulmonary\nveins', 'end')}
+${lab2(44, 200, 'venae\ncavae')}${lab(288, 200, 'aorta', 'end')}</svg>` },
 
-'ecg': { cap: 'One heartbeat on an electrocardiogram (lead II): P = atrial depolarization, QRS = ventricular depolarization, T = ventricular repolarization.', svg: `
+'ecg': { cap: T('One heartbeat on an electrocardiogram (lead II): P = atrial depolarization, QRS = ventricular depolarization, T = ventricular repolarization.'), svg: `
 <svg viewBox="0 0 330 150" role="img" aria-label="ECG trace">
 <path d="M10 100H70Q80 82 90 100H112L118 108L130 24L142 118L148 100H182Q200 66 218 100H320" fill="none" stroke="${RED}" stroke-width="2.5"/>
 ${lab(80, 76, 'P', 'middle')}${lab(130, 18, 'R', 'middle')}${lab(117, 124, 'Q', 'middle')}${lab(144, 134, 'S', 'middle')}${lab(200, 60, 'T', 'middle')}
 <path d="M112 140H148" stroke="currentColor"/>${lab(130, 148, 'QRS', 'middle')}</svg>` },
 
-'lungs': { cap: 'The airways branch about 23 times, from the trachea to hundreds of millions of alveoli, where O₂ and CO₂ cross a barrier under a micrometre thick.', svg: `
+'lungs': { cap: T('The airways branch about 23 times, from the trachea to hundreds of millions of alveoli, where O₂ and CO₂ cross a barrier under a micrometre thick.'), svg: `
 <svg viewBox="0 0 360 280" role="img" aria-label="Lungs and an alveolus">
 <path d="M130 20V80" stroke="currentColor" stroke-opacity=".5" stroke-width="12" stroke-linecap="round"/>
 <path d="M130 80L94 112M130 80L166 112" stroke="currentColor" stroke-opacity=".5" stroke-width="8" stroke-linecap="round"/>
@@ -176,7 +179,7 @@ ${lab(130, 14, 'trachea', 'middle')}${lab(176, 92, 'bronchi')}${lab(30, 64, 'rig
 ${lab(232, 64, 'left lung:', 'end')}${lab(232, 76, '2 lobes', 'end')}${lab(130, 268, 'diaphragm', 'middle', MUS)}
 ${lab(300, 104, 'one alveolus', 'middle')}${lab(282, 170, 'O₂', 'end', RED)}${lab(318, 170, 'CO₂', 'start', BLUE)}${lab(300, 226, 'capillary', 'middle', RED)}</svg>` },
 
-'digestive': { cap: 'The digestive tract (mouth to anus) and its accessory organs: liver, gallbladder and pancreas.', svg: `
+'digestive': { cap: T('The digestive tract (mouth to anus) and its accessory organs: liver, gallbladder and pancreas.'), svg: `
 <svg viewBox="0 0 330 360" role="img" aria-label="Digestive system">
 ${body(165, 4, 1.3, 'currentColor', .05)}
 <path d="M165 30V112Q170 120 178 122" fill="none" stroke="${MUS2}" stroke-width="6" stroke-linecap="round"/>
@@ -193,7 +196,7 @@ ${lab(246, 130, 'stomach')}${lead(244, 128, 228, 134)}${lab(246, 176, 'pancreas'
 ${lab(246, 232, 'small intestine')}${lead(244, 230, 194, 232)}${lab(20, 230, 'large intestine')}${lead(96, 228, 114, 232)}
 ${lab(198, 330, 'rectum')}${lead(196, 328, 168, 316)}</svg>` },
 
-'nephron': { cap: 'A nephron, the filtering unit of the kidney (about a million per kidney). It filters plasma, then takes back what the body needs.', svg: `
+'nephron': { cap: T('A nephron, the filtering unit of the kidney (about a million per kidney). It filters plasma, then takes back what the body needs.'), svg: `
 <svg viewBox="0 0 330 320" role="img" aria-label="Nephron">
 <path d="M28 54A30 30 0 1 0 88 54" fill="#d98a1e" fill-opacity=".12" stroke="#b89b16" stroke-width="3"/>
 <g fill="${RED}" fill-opacity=".6"><circle cx="52" cy="62" r="8"/><circle cx="64" cy="58" r="8"/><circle cx="58" cy="70" r="8"/><circle cx="68" cy="70" r="7"/></g>
@@ -202,13 +205,13 @@ ${lab(198, 330, 'rectum')}${lead(196, 328, 168, 316)}</svg>` },
 <path d="M160 84V262Q172 280 184 262V110" fill="none" stroke="#b89b16" stroke-width="5" stroke-linecap="round"/>
 <path d="M184 110q8-24 18-10t18-10t14 4" fill="none" stroke="#b89b16" stroke-width="5" stroke-linecap="round"/>
 <path d="M234 94H250V300" fill="none" stroke="#7a55c0" stroke-width="6" stroke-linecap="round"/>
-${lab(10, 14, 'afferent / efferent arterioles')}${lab(10, 108, 'glomerulus in')}${lab(10, 120, 'Bowman’s capsule:')}${lab(10, 132, 'filtration (~180 L/day)')}
-${lab(104, 30, 'proximal tubule: reabsorbs glucose,')}${lab(104, 42, 'amino acids, ~2/3 of water and Na⁺')}
-${lab(150, 200, 'loop of', 'end')}${lab(150, 212, 'Henle:', 'end')}${lab(150, 224, 'builds the salt', 'end')}${lab(150, 236, 'gradient', 'end')}
-${lab(190, 70, 'distal tubule')}${lab(258, 160, 'collecting')}${lab(258, 172, 'duct: ADH')}${lab(258, 184, 'adds water')}${lab(258, 196, 'channels')}
+${lab(10, 14, 'afferent / efferent arterioles')}${lab2(10, 108, 'glomerulus in\nBowman’s capsule:\nfiltration (~180 L/day)')}
+${lab2(104, 30, 'proximal tubule: reabsorbs glucose,\namino acids, ~2/3 of water and Na⁺')}
+${lab2(150, 200, 'loop of\nHenle:\nbuilds the salt\ngradient', 'end')}
+${lab(190, 70, 'distal tubule')}${lab2(258, 160, 'collecting\nduct: ADH\nadds water\nchannels')}
 ${lab(250, 314, '→ urine', 'middle')}</svg>` },
 
-'neuron': { cap: 'A motor neuron. Signals enter through the dendrites and leave along the axon; myelin lets the signal jump from node to node.', svg: `
+'neuron': { cap: T('A motor neuron. Signals enter through the dendrites and leave along the axon; myelin lets the signal jump from node to node.'), svg: `
 <svg viewBox="0 0 340 150" role="img" aria-label="Neuron">
 <g stroke="#7a55c0" stroke-width="3" fill="none" stroke-linecap="round">
 <path d="M50 70L18 44M22 50L8 52M50 70L14 82M20 80L10 96M52 64L36 22M40 32L50 14M54 80L38 120M42 110L28 120"/>
@@ -219,7 +222,7 @@ ${lab(250, 314, '→ urine', 'middle')}</svg>` },
 ${lab(16, 140, 'dendrites')}${lab(56, 108, 'cell body', 'middle')}${lab(122, 52, 'myelin sheath', 'middle')}
 ${lab(148, 104, 'node of Ranvier', 'middle')}${lead(148, 94, 148, 76)}${lab(300, 120, 'axon terminals', 'middle')}${lab(220, 52, 'axon', 'middle')}</svg>` },
 
-'ap': { cap: 'An action potential: voltage-gated Na⁺ channels open (depolarization), then K⁺ channels (repolarization). About 1–2 ms in total.', svg: `
+'ap': { cap: T('An action potential: voltage-gated Na⁺ channels open (depolarization), then K⁺ channels (repolarization). About 1–2 ms in total.'), svg: `
 <svg viewBox="0 0 330 210" role="img" aria-label="Action potential">
 <path d="M50 20V190H320" stroke="currentColor" stroke-opacity=".5"/>
 <path d="M50 150H320" stroke="currentColor" stroke-dasharray="2 4" stroke-opacity=".5"/>
@@ -230,4 +233,8 @@ ${lab(222, 144, 'resting potential')}${lab(250, 124, 'threshold', 'start', MUS)}
 ${lab(126, 18, 'peak', 'middle')}${lab(100, 80, 'Na⁺ in', 'end', '#7a55c0')}${lab(146, 80, 'K⁺ out', 'start', '#7a55c0')}
 ${lab(178, 180, 'hyperpolarization', 'middle')}${lab(320, 204, 'time (ms)', 'end')}</svg>` }
 });
+LEARN.addFigs(build());
+/* French versions of the same drawings, registered as name@fr */
+T = t => (LEARN.figFR && LEARN.figFR[t]) || t;
+const fr = build(); for (const k in fr) LEARN.addFigs({ [k + '@fr']: fr[k] });
 })();

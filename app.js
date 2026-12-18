@@ -30,7 +30,7 @@ const addDays = (k, n) => { const [y, m, d] = k.split('-').map(Number); return d
 const today = () => dk();
 
 /* ---------- state ---------- */
-const DEF = { xp: 0, streak: { n: 0, last: '' }, daily: {}, lessons: {}, cards: {}, goal: 1 };
+const DEF = { xp: 0, streak: { n: 0, last: '' }, daily: {}, lessons: {}, cards: {}, goal: 1, seen: {} };
 let S;
 try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('learn-state') || '{}')); } catch (e) { S = { ...DEF }; }
 const save = () => { try { localStorage.setItem('learn-state', JSON.stringify(S)); } catch (e) {} };
@@ -53,15 +53,20 @@ function tex(t, display) {
   try { return window.katex ? katex.renderToString(t, { displayMode: display, throwOnError: false }) : esc(t); } catch (e) { return esc(t); }
 }
 function rich(src, inline) {
-  const math = [];
+  const math = [], figs = new Set();
   const put = h => '\u0000' + (math.push(h) - 1) + '\u0000';
-  let s = String(src).replace(/\$\$([\s\S]+?)\$\$/g, (m, t) => put(tex(t, true))).replace(/\$([^$\n]+?)\$/g, (m, t) => put(tex(t, false)));
+  let s = String(src).replace(/\[\[fig:([\w-]+)\]\]/g, (m, k) => {
+    const f = L.figs[k + '@' + LANG] || L.figs[k]; if (!f) return '';
+    const i = math.push(`<figure class="fg">${f.svg}<figcaption>${rich(f.cap, true)}</figcaption></figure>`) - 1; figs.add(i); // figures are drawings written in this app
+    return '\u0000' + i + '\u0000';
+  }).replace(/\$\$([\s\S]+?)\$\$/g, (m, t) => put(tex(t, true))).replace(/\$([^$\n]+?)\$/g, (m, t) => put(tex(t, false)));
   s = esc(s);
   const inl = t => t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>');
   let html;
   if (inline) html = inl(s.trim());
   else html = s.trim().split(/\n\s*\n/).map(b => {
     const ls = b.split('\n').map(x => x.trim()).filter(Boolean);
+    const only = /^\u0000(\d+)\u0000$/.exec(b.trim()); if (only && figs.has(+only[1])) return b.trim();
     if (ls.every(x => /^- /.test(x))) return '<ul>' + ls.map(x => '<li>' + inl(x.slice(2)) + '</li>').join('') + '</ul>';
     if (ls.every(x => /^\d+\. /.test(x))) return '<ol>' + ls.map(x => '<li>' + inl(x.replace(/^\d+\. /, '')) + '</li>').join('') + '</ol>';
     if (ls.every(x => /^&gt; ?/.test(x))) return '<blockquote>' + inl(ls.map(x => x.replace(/^&gt; ?/, '')).join(' ')) + '</blockquote>';
@@ -95,9 +100,9 @@ function quizCard(q, last, done) {
   function pick(i) {
     const ok = order[i].ok;
     opts.forEach((b, j) => { b.disabled = true; if (order[j].ok) b.classList.add('ok'); else if (j === i) b.classList.add('bad'); });
-    why.innerHTML = `<b>${ok ? 'Correct!' : 'Not quite.'}</b>` + rich(q.why, true);
+    why.innerHTML = `<b>${ok ? tx('Correct!', 'Exact !') : tx('Not quite.', 'Pas tout à fait.')}</b>` + rich(q.why, true);
     why.hidden = false;
-    next.replaceChildren(el('button', { class: 'btn', text: last ? 'See results' : 'Next question', onclick: () => done(ok) }));
+    next.replaceChildren(el('button', { class: 'btn', text: last ? tx('See results', 'Voir les résultats') : tx('Next question', 'Question suivante'), onclick: () => done(ok) }));
     next.hidden = false;
     next.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }
@@ -108,8 +113,28 @@ function steps(n, results, cur) {
   return el('div', { class: 'steps' }, ...Array.from({ length: n }, (_, i) => el('i', { class: i < results.length ? (results[i] ? 'ok' : 'bad') : i === cur ? 'on' : '' })));
 }
 
+/* ---------- languages: some subjects (medicine) also exist in French ---------- */
+let LANG = 'en';
+const FR = () => L.tr.fr || {};
+const hasFr = sid => !!(FR().lessons && lessonsOf(sid).some(l => FR().lessons[l.id]));
+const langOf = sid => (S.lang && S.lang[sid] === 'fr' && hasFr(sid)) ? 'fr' : 'en';
+const tx = (en, fr) => LANG === 'fr' ? fr : en;
+function loc(l) {
+  const t = langOf(l.pack.subject) === 'fr' && FR().lessons && FR().lessons[l.id];
+  return t ? { ...l, title: t.title, body: t.body, qs: l.qs.map((q, i) => ({ ...q, ...(t.qs[i] || {}) })) } : l;
+}
+const sName = s => (langOf(s.id) === 'fr' && FR().subjects && FR().subjects[s.id] && FR().subjects[s.id].name) || s.name;
+const sNote = s => (langOf(s.id) === 'fr' && FR().subjects && FR().subjects[s.id] && FR().subjects[s.id].note) || s.note;
+function langSwitch(sid, after) {
+  if (!hasFr(sid)) return null;
+  const cur = langOf(sid);
+  return el('span', { class: 'seg lsw' }, ...[['en', 'EN'], ['fr', 'FR']].map(([v, t]) => el('button', { text: t, 'aria-pressed': String(cur === v), 'aria-label': v === 'fr' ? 'Français' : 'English',
+    onclick: () => { S.lang = S.lang || {}; S.lang[sid] = v; save(); after(); } })));
+}
+
 /* ---------- HOME ---------- */
 function home() {
+  LANG = 'en';
   const t = today(), done = S.daily[t] || 0, due = dueCards().length, lv = level(), st = streakNow();
   const date = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const goalPage = el('div', { class: 'page' },
@@ -124,7 +149,7 @@ function home() {
     if (!nl) return el('div', { class: 'page' }, el('div', { class: 'next' }, glyph(s), el('div', {}, el('b', { text: `${s.name}: all written lessons done` }), el('span', { text: 'Ask Claude for the next module.' })), el('span')));
     return el('div', { class: 'page' }, el('div', { class: 'next', role: 'button', tabindex: 0, onclick: () => { location.hash = 'l/' + nl.id; } },
       glyph(s),
-      el('div', {}, el('b', { text: nl.title }), el('span', { text: `${s.name} · Module ${nl.pack.module} · Lesson ${nl.n} of ${nl.pack.lessons.length}` }),
+      el('div', {}, el('b', { text: loc(nl).title }), el('span', { text: `${s.name} · Module ${nl.pack.module} · Lesson ${nl.n} of ${nl.pack.lessons.length}` }),
         el('div', { class: 'pb' }, el('i', { style: `width:${(d / all.length * 100).toFixed(1)}%;background:${s.color}` }))),
       el('button', { class: 'go', style: `background:${s.color}`, text: 'Start' })));
   });
@@ -138,21 +163,32 @@ function home() {
 }
 
 /* ---------- LESSON: read, then quiz, then results ---------- */
-function lessonView(l) {
-  const s = subj(l.pack.subject), first = !S.lessons[l.id];
+function lessonView(l0) {
+  const s = subj(l0.pack.subject), first = !S.lessons[l0.id];
+  LANG = langOf(s.id);
+  const l = loc(l0);
+  S.seen = S.seen || {}; S.seen[l.id] = Date.now(); save();
+  const seq = lessonsOf(s.id), at = seq.findIndex(x => x.id === l.id), prevL = seq[at - 1] && loc(seq[at - 1]), nextL = seq[at + 1] && loc(seq[at + 1]);
+  const modTitle = (LANG === 'fr' && FR().subjects && FR().subjects[s.id] && FR().subjects[s.id].modules && FR().subjects[s.id].modules[l.pack.module]) || l.pack.title;
   let stage = 'read', i = 0, res = [];
   const back = 's/' + s.id;
   function render() {
     if (stage === 'read') {
-      app.replaceChildren(bar(s.name, `Module ${l.pack.module} · ${l.pack.title}`, back),
+      app.replaceChildren(bar(sName(s), `Module ${l.pack.module} · ${modTitle}`, back, [langSwitch(s.id, () => lessonView(l0))].filter(Boolean)),
         el('article', { class: 'page lesson' },
-          el('div', { class: 'kick', style: `color:${s.color}`, text: `Lesson ${l.n} of ${l.pack.lessons.length}` }),
+          el('div', { class: 'kick', style: `color:${s.color}`, text: tx(`Lesson ${l.n} of ${l.pack.lessons.length}`, `Leçon ${l.n} sur ${l.pack.lessons.length}`) }),
           el('h2', { text: l.title }),
           el('div', { class: 'rich', html: rich(l.body) }),
-          el('div', { class: 'row' }, el('button', { class: 'btn', text: `Start the quiz (${l.qs.length} questions)`, onclick: () => { stage = 'quiz'; render(); } }))));
+          el('div', { class: 'row' }, el('button', { class: 'btn', text: (first ? tx('Start the quiz', 'Commencer le quiz') : tx('Quiz again', 'Refaire le quiz')) + ` (${l.qs.length} questions)`, onclick: () => { stage = 'quiz'; render(); } })),
+          sNote(s) ? el('p', { class: 'small', style: 'margin:12px 0 0', text: sNote(s) }) : null),
+        el('div', { class: 'pn' },
+          prevL ? el('a', { href: '#l/' + prevL.id, class: 'pv' }, el('small', { text: tx('‹ Previous', '‹ Précédente') }), el('span', { text: prevL.title })) : el('span'),
+          nextL ? el('a', { href: '#l/' + nextL.id, class: 'nx' }, el('small', { text: tx('Next ›', 'Suivante ›') }), el('span', { text: nextL.title })) : el('span')));
+      tabbar('lib');
     } else if (stage === 'quiz') {
       const q = { ...l.qs[i], id: l.id + '#' + i };
-      app.replaceChildren(bar(l.title, `Question ${i + 1} of ${l.qs.length}`, back),
+      tabbar(null);
+      app.replaceChildren(bar(l.title, tx(`Question ${i + 1} of ${l.qs.length}`, `Question ${i + 1} sur ${l.qs.length}`), back),
         el('div', { class: 'page' }, steps(l.qs.length, res, i), quizCard(q, i === l.qs.length - 1, ok => { res.push(ok); i++; if (i >= l.qs.length) finish(); else render(); })));
     }
     scrollTo(0, 0);
@@ -169,15 +205,15 @@ function lessonView(l) {
     } else gain = 2 * good;
     S.xp += gain; markDay(); save();
     const nl = nextLesson(s.id), reached = (S.daily[t] || 0) === S.goal && first;
-    app.replaceChildren(bar(l.title, 'Results', back),
+    app.replaceChildren(bar(l.title, tx('Results', 'Résultats'), back),
       el('div', { class: 'page done' },
         el('div', { class: 'stars', html: res.map(ok => ICON.star(ok)).join('') }),
         el('div', { class: 'big', text: `${good}/${res.length}` }),
-        el('p', { text: (good === res.length ? 'Perfect!' : good ? 'Well done.' : 'Keep going: these questions will come back in your reviews.') + ` +${gain} XP` }),
-        reached ? el('p', { style: 'font-weight:700;color:var(--ok)', text: `Daily goal reached · ${streakNow()}-day streak` }) : null,
+        el('p', { text: (good === res.length ? tx('Perfect!', 'Parfait !') : good ? tx('Well done.', 'Bien joué.') : tx('Keep going: these questions will come back in your reviews.', 'Courage : ces questions reviendront dans vos révisions.')) + ` +${gain} XP` }),
+        reached ? el('p', { style: 'font-weight:700;color:var(--ok)', text: tx(`Daily goal reached · ${streakNow()}-day streak`, `Objectif du jour atteint · série de ${streakNow()} jour(s)`) }) : null,
         el('div', { class: 'row' },
-          el('button', { class: 'btn ghost', text: 'Home', onclick: () => { location.hash = ''; } }),
-          nl ? el('button', { class: 'btn', text: 'Next lesson', onclick: () => { location.hash = 'l/' + nl.id; } }) : null)));
+          el('button', { class: 'btn ghost', text: tx('Home', 'Accueil'), onclick: () => { location.hash = ''; } }),
+          nl ? el('button', { class: 'btn', text: tx('Next lesson', 'Leçon suivante'), onclick: () => { location.hash = 'l/' + nl.id; } }) : null)));
     scrollTo(0, 0);
   }
   render();
@@ -185,6 +221,7 @@ function lessonView(l) {
 
 /* ---------- REVIEW (spaced repetition) ---------- */
 function reviewView() {
+  LANG = 'en';
   const queue = dueCards().slice(0, 12);
   if (!queue.length) {
     app.replaceChildren(bar('Review', null, ''), el('div', { class: 'page done' }, el('div', { class: 'big', text: '0' }), el('p', { text: 'Nothing to review today. Questions from your lessons come back here at growing intervals.' }), el('div', { class: 'row' }, el('button', { class: 'btn', text: 'Home', onclick: () => { location.hash = ''; } }))));
@@ -192,10 +229,12 @@ function reviewView() {
   }
   let i = 0; const res = [];
   function render() {
-    const q = QS[queue[i]], s = subj(q.lesson.pack.subject);
+    const [lid, k] = queue[i].split('#'), s = subj(LES[lid].pack.subject);
+    LANG = langOf(s.id);
+    const lq = loc(LES[lid]), q = { ...lq.qs[+k], id: queue[i], lesson: lq };
     app.replaceChildren(bar('Review', `${i + 1} of ${queue.length}`, ''),
       el('div', { class: 'page' }, steps(queue.length, res, i),
-        el('p', { class: 'src' }, el('span', { style: `color:${s.color};font-weight:700`, text: s.name }), ` · ${q.lesson.title}`),
+        el('p', { class: 'src' }, el('span', { style: `color:${s.color};font-weight:700`, text: sName(s) }), ` · ${q.lesson.title}`),
         quizCard(q, i === queue.length - 1, ok => {
           const t = today(), c = S.cards[q.id];
           if (ok) { c.box = Math.min(7, c.box + 1); c.due = addDays(t, INTERVALS[c.box - 1]); S.xp += 5; } else { c.box = 1; c.due = addDays(t, 1); }
@@ -217,25 +256,28 @@ function reviewView() {
 
 /* ---------- SUBJECT roadmap ---------- */
 function subjectView(s) {
+  LANG = langOf(s.id);
+  const T = LANG === 'fr' && FR().subjects && FR().subjects[s.id] || {};
   const all = lessonsOf(s.id), d = all.filter(l => S.lessons[l.id]).length;
-  const head = el('div', { class: 'page' }, el('div', { class: 'next' }, glyph(s), el('div', {}, el('b', { text: s.name }),
-    el('span', { text: all.length ? `${d} of ${all.length} written lessons done · roadmap to Master level` : 'Not started yet' }),
-    all.length ? el('div', { class: 'pb' }, el('i', { style: `width:${(d / all.length * 100).toFixed(1)}%;background:${s.color}` })) : null), el('span')));
+  const head = el('div', { class: 'page' }, el('div', { class: 'next' }, glyph(s), el('div', {}, el('b', { text: sName(s) }),
+    el('span', { text: all.length ? tx(`${d} of ${all.length} written lessons done · roadmap to Master level`, `${d} leçons faites sur ${all.length} écrites · parcours jusqu’au niveau master`) : 'Not started yet' }),
+    all.length ? el('div', { class: 'pb' }, el('i', { style: `width:${(d / all.length * 100).toFixed(1)}%;background:${s.color}` })) : null), el('span')),
+    sNote(s) ? el('p', { class: 'small', style: 'margin:10px 0 0', text: sNote(s) }) : null);
   let body;
   if (!s.roadmap.length) body = el('div', { class: 'page' }, el('p', { style: 'margin:0', text: `${s.name} is planned. Ask Claude to write its roadmap and first module, from lycée to Master level.` }));
   else body = el('div', { class: 'page' }, ...s.roadmap.map(([m, title, lvl]) => {
     const p = packsOf(s.id).find(x => x.module === m);
     const row = el('div', { class: 'mod' + (p ? ' av' : '') }, el('div', { class: 'dot', style: p ? `background:${s.color}` : '', text: m }));
-    const info = el('div', {}, el('b', { text: title }), el('small', { text: lvl }));
-    if (p) info.append(el('ul', { class: 'ls' }, ...p.lessons.map((l, i) => {
-      const st = S.lessons[l.id];
+    const info = el('div', {}, el('b', { text: (T.modules && T.modules[m]) || title }), el('small', { text: (T.levels && T.levels[lvl]) || lvl }));
+    if (p) info.append(el('ul', { class: 'ls' }, ...p.lessons.map((l0, i) => {
+      const l = loc(LES[l0.id]), st = S.lessons[l.id];
       return el('li', {}, el('button', { onclick: () => { location.hash = 'l/' + l.id; } },
         el('span', { class: 'ck' + (st ? ' y' : ''), html: st ? ICON.check : '' }), el('span', { text: `${i + 1}. ${l.title}` }), el('small', { text: st ? `${st.best}/${l.qs.length}` : '' })));
     })));
-    else info.append(el('div', { class: 'soon', text: 'Not written yet: ask Claude for this module.' }));
+    else info.append(el('div', { class: 'soon', text: tx('Not written yet: ask Claude for this module.', 'Pas encore écrit : demandez ce module à Claude.') }));
     row.append(info); return row;
   }));
-  app.replaceChildren(bar(s.name, null, ''), head, body);
+  app.replaceChildren(bar(sName(s), null, '', [langSwitch(s.id, () => subjectView(s))].filter(Boolean)), head, body);
 }
 
 /* ---------- SETTINGS ---------- */
@@ -246,7 +288,7 @@ function settingsView() {
   let armed = false;
   const reset = el('button', { class: 'btn ghost', text: 'Reset all progress', onclick: () => {
     if (!armed) { armed = true; reset.textContent = 'Tap again to erase everything'; setTimeout(() => { armed = false; reset.textContent = 'Reset all progress'; }, 3000); return; }
-    S = { ...DEF, streak: { n: 0, last: '' }, daily: {}, lessons: {}, cards: {} }; save(); toast('Progress erased'); location.hash = '';
+    S = { ...DEF, streak: { n: 0, last: '' }, daily: {}, lessons: {}, cards: {}, seen: {} }; save(); toast('Progress erased'); location.hash = '';
   } });
   app.replaceChildren(bar('Settings', null, ''),
     el('div', { class: 'page' }, el('div', { class: 'set' }, el('span', { text: 'Daily goal (lessons per day)' }), seg),
@@ -257,20 +299,116 @@ function settingsView() {
       el('p', { class: 'small', style: 'margin-top:16px', text: 'Restore from a backup:' }), inp,
       el('div', { class: 'row' }, el('button', { class: 'btn ghost', text: 'Restore', onclick: () => {
         try { const v = JSON.parse(inp.value); if (typeof v !== 'object' || !v || typeof v.lessons !== 'object' || typeof v.cards !== 'object') throw 0;
-          S = Object.assign({}, DEF, { xp: +v.xp || 0, streak: v.streak && typeof v.streak === 'object' ? { n: +v.streak.n || 0, last: String(v.streak.last || '') } : DEF.streak, daily: v.daily || {}, lessons: v.lessons, cards: v.cards, goal: [1, 2, 3].includes(v.goal) ? v.goal : 1 });
+          S = Object.assign({}, DEF, { xp: +v.xp || 0, streak: v.streak && typeof v.streak === 'object' ? { n: +v.streak.n || 0, last: String(v.streak.last || '') } : DEF.streak, daily: v.daily || {}, lessons: v.lessons, cards: v.cards, goal: [1, 2, 3].includes(v.goal) ? v.goal : 1, seen: v.seen && typeof v.seen === 'object' ? v.seen : {} });
           save(); toast('Progress restored'); location.hash = ''; } catch (e) { toast('This is not a valid backup'); } } }))),
     el('div', { class: 'page' }, reset),
     el('p', { class: 'small', style: 'margin:6px 4px', text: 'Lessons written for this app. Maths typesetting: KaTeX (MIT licence). Nothing leaves your phone: no account, no tracking, no network requests.' }));
+}
+
+
+/* ---------- tab bar ---------- */
+const TB = $('#tabbar');
+function tabbar(active) {
+  TB.hidden = active === null;
+  TB.querySelectorAll('a').forEach(a => a.setAttribute('aria-current', String(a.dataset.t === active)));
+  $('#tbAtlas').hidden = !L.atlas.length;
+}
+const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const plain = t => norm(String(t).replace(/\$[^$]*\$/g, ' ').replace(/\[\[[^\]]*\]\]/g, ' ').replace(/[*#>]/g, ' '));
+
+/* ---------- LIBRARY: every lesson, searchable, recent first ---------- */
+const lib = { q: '', sub: 'all' };
+function libraryView() {
+  LANG = 'en';
+  const subs = L.subjects.filter(s => packsOf(s.id).length);
+  const list = el('div');
+  const search = el('input', { type: 'search', class: 'srch', placeholder: 'Search lessons…', value: lib.q, 'aria-label': 'Search lessons', oninput: e => { lib.q = e.target.value; draw(); } });
+  const chips = el('div', { class: 'chips' }, ...[['all', 'All'], ...subs.map(s => [s.id, s.name])].map(([id, t]) =>
+    el('button', { class: 'chip', text: t, 'aria-pressed': String(lib.sub === id), onclick: () => { lib.sub = id; libraryView(); } })));
+  const item = l => {
+    const s = subj(l.pack.subject), st = S.lessons[l.id];
+    return el('a', { class: 'li', href: '#l/' + l.id },
+      el('i', { style: `background:${s.color}` }),
+      el('span', {}, el('b', { text: loc(l).title }), el('small', { text: `${s.name} · Module ${l.pack.module} · Lesson ${l.n}` + (st ? ` · ${st.best}/${l.qs.length}` : '') })),
+      st ? el('span', { class: 'ck y', html: ICON.check }) : el('span', { class: 'ck' }));
+  };
+  function draw() {
+    const pool = (lib.sub === 'all' ? subs : subs.filter(s => s.id === lib.sub)).flatMap(s => lessonsOf(s.id));
+    const q = norm(lib.q.trim());
+    if (q) {
+      const hits = pool.filter(l => { const f = loc(l); return norm(l.title).includes(q) || plain(l.body).includes(q) || norm(f.title).includes(q) || plain(f.body).includes(q); });
+      list.replaceChildren(el('h3', { class: 'sec', text: `${hits.length} result${hits.length === 1 ? '' : 's'}` }), el('div', { class: 'page lst' }, ...(hits.length ? hits.map(item) : [el('p', { class: 'small', text: 'No lesson matches.' })])));
+      return;
+    }
+    const seen = S.seen || {}, recent = pool.filter(l => seen[l.id]).sort((a, b) => seen[b.id] - seen[a.id]).slice(0, 6);
+    const groups = [];
+    for (const s of (lib.sub === 'all' ? subs : subs.filter(x => x.id === lib.sub)))
+      for (const p of packsOf(s.id)) groups.push(el('h3', { class: 'sec', text: `${s.name} · Module ${p.module}: ${p.title}` }), el('div', { class: 'page lst' }, ...lessonsOf(s.id).filter(l => l.pack === p || l.pack.id === p.id).map(item)));
+    list.replaceChildren(recent.length ? el('h3', { class: 'sec', text: 'Recently opened' }) : null, recent.length ? el('div', { class: 'page lst' }, ...recent.map(item)) : null, ...groups);
+  }
+  draw();
+  app.replaceChildren(bar('Library', 'Every lesson, to reread any time', null), search, chips, list);
+  tabbar('lib');
+}
+
+/* ---------- ATLAS (medicine): bones, muscles, organs, mechanisms, diseases ---------- */
+const at = { group: 'cat', filter: 'all', q: '', flash: false };
+function atlasView() {
+  LANG = langOf('medicine');
+  const F = LANG === 'fr' ? FR() : {};
+  const SYS = Object.fromEntries(Object.entries(L.systems).map(([k, v]) => [k, [(F.systems && F.systems[k]) || v[0], v[1]]]));
+  const CATS = L.atlasCats.map(([k, v]) => [k, (F.cats && F.cats[k]) || v]), catName = Object.fromEntries(CATS);
+  const AN = a => (F.atlas && F.atlas[a.n]) ? { ...a, n: F.atlas[a.n][0], d: F.atlas[a.n][1] } : a;
+  const list = el('div');
+  const seg = (opts, key, after) => el('span', { class: 'seg' }, ...opts.map(([v, t]) => el('button', { text: t, 'aria-pressed': String(at[key] === v), onclick: () => { at[key] = v; if (after) after(); atlasView(); } })));
+  const filterOpts = at.group === 'cat'
+    ? [['all', 'All'], ...CATS]
+    : [['all', 'All'], ...Object.keys(SYS).filter(k => L.atlas.some(a => a.s === k)).map(k => [k, SYS[k][0]])];
+  const chips = el('div', { class: 'chips' }, ...filterOpts.map(([v, t]) => el('button', { class: 'chip', text: t, 'aria-pressed': String(at.filter === v), onclick: () => { at.filter = v; atlasView(); } })));
+  const search = el('input', { type: 'search', class: 'srch', placeholder: tx('Search the atlas…', 'Rechercher dans l’atlas…'), value: at.q, 'aria-label': tx('Search the atlas', 'Rechercher dans l’atlas'), oninput: e => { at.q = e.target.value; draw(); } });
+  const card = a0 => {
+    const a = AN(a0);
+    const [sn, sc] = SYS[a.s] || ['', '#888'];
+    const c = el('div', { class: 'acard' + (at.flash ? ' fl' : ''), style: `--sc:${sc}`, onclick: () => { if (at.flash) c.classList.toggle('open'); } },
+      el('div', { class: 'ah' }, el('b', { text: a.n }), el('span', { class: 'tag', text: at.group === 'cat' ? sn : catName[a.c] })),
+      el('p', { text: a.d }),
+      at.flash ? el('em', { text: tx('Tap to reveal', 'Touchez pour révéler') }) : null,
+      a.l && LES[a.l] ? el('a', { class: 'al', href: '#l/' + a.l, onclick: e => e.stopPropagation(), text: tx('Lesson: ', 'Leçon : ') + loc(LES[a.l]).title + ' ›' }) : null);
+    return c;
+  };
+  function draw() {
+    const q = norm(at.q.trim());
+    let items = L.atlas.filter(a => { const b = AN(a); return !q || norm(a.n).includes(q) || norm(a.d).includes(q) || norm(b.n).includes(q) || norm(b.d).includes(q); });
+    const keys = at.group === 'cat' ? CATS.map(c => c[0]) : Object.keys(SYS);
+    const field = at.group === 'cat' ? 'c' : 's';
+    const label = k => at.group === 'cat' ? catName[k] : SYS[k][0];
+    const order = Object.fromEntries(CATS.map((c, i) => [c[0], i]));
+    const secs = keys.filter(k => at.filter === 'all' || at.filter === k).map(k => {
+      const its = items.filter(a => a[field] === k).sort((x, y) => (at.group === 'sys' ? order[x.c] - order[y.c] : 0) || AN(x).n.localeCompare(AN(y).n, LANG));
+      return its.length ? [el('h3', { class: 'sec', text: `${label(k)} (${its.length})` }), el('div', { class: 'agrid' }, ...its.map(card))] : [];
+    }).flat();
+    list.replaceChildren(...(secs.length ? secs : [el('p', { class: 'small', text: tx('Nothing matches.', 'Aucun résultat.') })]));
+  }
+  draw();
+  app.replaceChildren(bar('Atlas', tx(`Medicine · ${L.atlas.length} cards`, `Médecine · ${L.atlas.length} cartes`), null, [langSwitch('medicine', atlasView)].filter(Boolean)),
+    el('div', { class: 'page atop' },
+      el('div', { class: 'set' }, el('span', { text: tx('Organize by', 'Organiser par') }), seg([['cat', tx('Category', 'Catégorie')], ['sys', tx('Body system', 'Système')]], 'group', () => { at.filter = 'all'; })),
+      el('div', { class: 'set' }, el('span', { text: tx('Flashcard mode', 'Mode cartes') }), seg([[false, tx('Off', 'Non')], [true, tx('On', 'Oui')]], 'flash')),
+      el('p', { class: 'small', style: 'margin:8px 0 0', text: tx('For learning only, not medical advice.', 'Pour apprendre uniquement, ce n’est pas un avis médical.') })),
+    search, chips, list);
+  tabbar('atlas');
 }
 
 /* ---------- router ---------- */
 function route() {
   const [v, a] = location.hash.slice(1).split('/');
   if (v === 'l' && LES[a]) return lessonView(LES[a]);
-  if (v === 's' && subj(a)) return subjectView(subj(a));
-  if (v === 'review') return reviewView();
-  if (v === 'settings') return settingsView();
-  home(); scrollTo(0, 0);
+  if (v === 's' && subj(a)) { tabbar('today'); return subjectView(subj(a)); }
+  if (v === 'review') { tabbar(null); return reviewView(); }
+  if (v === 'settings') { tabbar('today'); return settingsView(); }
+  if (v === 'lib') { scrollTo(0, 0); return libraryView(); }
+  if (v === 'atlas') { scrollTo(0, 0); return atlasView(); }
+  tabbar('today'); home(); scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
 route();

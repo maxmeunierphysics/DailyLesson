@@ -6,6 +6,9 @@ window.LEARN = {
   addPack(p) { this.packs.push(p); },
   addFigs(f) { Object.assign(this.figs, f); },
   addAtlas(list) { this.atlas.push(...list); },
+  /* translations: LEARN.addTr('fr', { lessons, atlas, cats, systems, subjects }) */
+  tr: {},
+  addTr(lang, obj) { const t = this.tr[lang] = this.tr[lang] || {}; for (const k in obj) t[k] = typeof obj[k] === 'object' ? Object.assign(t[k] || {}, obj[k]) : obj[k]; },
   /* Atlas: categories and body systems (medicine) */
   atlasCats: [['bone', 'Bones'], ['muscle', 'Muscles'], ['organ', 'Organs'], ['mechanism', 'Mechanisms'], ['disease', 'Diseases']],
   systems: {
