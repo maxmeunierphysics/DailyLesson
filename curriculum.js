@@ -28,6 +28,11 @@ window.LEARN = {
       [4, 'Analytical mechanics', 'L2–L3'], [5, 'Optics: geometric, wave, Fourier', 'L2–L3'], [6, 'Quantum mechanics I', 'L3'],
       [7, 'Special relativity', 'L3'], [8, 'Statistical physics', 'L3–M1'], [9, 'Quantum mechanics II', 'M1'],
       [10, 'Condensed matter', 'M1'], [11, 'Quantum optics', 'M2'], [12, 'Introduction to quantum field theory', 'M2'], [13, 'General relativity', 'M2'] ] },
+    { id: 'electronics', name: 'Electronics', color: '#0e8f9a', glyph: 'Ω', roadmap: [
+      [1, 'Foundations', 'Beginner'], [2, 'AC circuits and impedance', 'L1'], [3, 'Semiconductors: diodes, BJTs, MOSFETs', 'L1–L2'],
+      [4, 'Amplifiers and operational amplifiers', 'L2'], [5, 'Filters and signal processing', 'L2'], [6, 'Digital logic and sequential circuits', 'L2'],
+      [7, 'Microcontrollers and embedded systems', 'L2–L3'], [8, 'Power electronics', 'L3'], [9, 'Data conversion: ADCs and DACs', 'L3'],
+      [10, 'RF and transmission lines', 'L3–M1'], [11, 'Noise and precision measurement', 'M1'], [12, 'Optoelectronics and photodetection', 'M1–M2'], [13, 'Analog integrated circuit design', 'M2'] ] },
     { id: 'medicine', name: 'Medicine', color: '#c8364e', glyph: '✚', note: 'For learning only, not medical advice.', roadmap: [
       [1, 'The human body: foundations', 'Year 1'], [2, 'Cell biology, genetics and histology', 'Year 1'], [3, 'Musculoskeletal anatomy', 'Year 1–2'],
       [4, 'Cardiovascular physiology', 'Year 2'], [5, 'Respiratory physiology', 'Year 2'], [6, 'Renal physiology and acid–base', 'Year 2'],
